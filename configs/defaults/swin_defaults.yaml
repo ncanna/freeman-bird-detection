@@ -1,0 +1,111 @@
+adapter: swin
+adapter_file: hlwdetector/adapters/swin_adapter.py
+framework: timm Swin backbone + torchvision Faster R-CNN (FPN)
+retrieved: '2026-11-14'
+notes: 'Two layers: (1) adapter_defaults are the hp.get() fallbacks in swin_adapter.py (no external source
+  - these are this repo''s own choices); (2) torchvision_fasterrcnn_defaults are library defaults for
+  parameters the adapter does NOT override. Parameters the adapter overrides are listed under adapter_overrides_of_torchvision.'
+adapter_defaults:
+  backbone: swin_tiny_patch4_window7_224
+  epochs: 50
+  batch: 8
+  lr: 0.0001
+  weight_decay: 0.05
+  lr_step_size: 20
+  lr_gamma: 0.1
+  device: auto
+  imgsz: 640
+  score_threshold: 0.5
+  eval_score_threshold: 0.001
+  num_workers: 4
+  optimizer: AdamW
+  lr_scheduler: StepLR
+  pretrained_backbone: true
+adapter_overrides_of_torchvision:
+  min_size: imgsz (640); torchvision default 800
+  max_size: round(imgsz*16/9)=1138; torchvision default 1333
+  rpn_anchor_generator: sizes ((32,),(64,),(128,),(256,),(512,)), aspect_ratios (0.5,1.0,2.0) per level
+    (same as torchvision _default_anchorgen)
+  image_mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  image_std:
+  - 0.229
+  - 0.224
+  - 0.225
+  fpn_out_channels: 256
+  backbone_out_indices:
+  - 0
+  - 1
+  - 2
+  - 3
+torchvision_fasterrcnn_defaults:
+  min_size: 800
+  max_size: 1333
+  image_mean:
+  - 0.485
+  - 0.456
+  - 0.406
+  image_std:
+  - 0.229
+  - 0.224
+  - 0.225
+  rpn_pre_nms_top_n_train: 2000
+  rpn_pre_nms_top_n_test: 1000
+  rpn_post_nms_top_n_train: 2000
+  rpn_post_nms_top_n_test: 1000
+  rpn_nms_thresh: 0.7
+  rpn_fg_iou_thresh: 0.7
+  rpn_bg_iou_thresh: 0.3
+  rpn_batch_size_per_image: 256
+  rpn_positive_fraction: 0.5
+  rpn_score_thresh: 0.0
+  box_score_thresh: 0.05
+  box_nms_thresh: 0.5
+  box_detections_per_img: 100
+  box_fg_iou_thresh: 0.5
+  box_bg_iou_thresh: 0.5
+  box_batch_size_per_image: 512
+  box_positive_fraction: 0.25
+  bbox_reg_weights: null
+  default_anchor_sizes:
+  - - 32
+  - - 64
+  - - 128
+  - - 256
+  - - 512
+  default_aspect_ratios:
+  - 0.5
+  - 1.0
+  - 2.0
+  fasterrcnn_resnet50_fpn_trainable_backbone_layers: 3
+timm_swin_tiny:
+  architecture: swin_tiny_patch4_window7_224
+  params_M: 28.29
+  gmacs: 4.51
+  native_input_size: 224
+  pretrained_tag: swin_tiny_patch4_window7_224.ms_in1k
+  imagenet_top1: 81.388
+  features_only_strides:
+  - 4
+  - 8
+  - 16
+  - 32
+  other_architectures:
+  - swin_small_patch4_window7_224
+  - swin_base_patch4_window7_224
+  - swin_base_patch4_window12_384
+  - swin_large_patch4_window7_224
+  - swin_large_patch4_window12_384
+  - swin_s3_tiny_224
+  - swin_s3_small_224
+  - swin_s3_base_224
+not_documented: torchvision does not publish training-recipe values (lr/momentum/epochs) on its model
+  page; the lr/AdamW/StepLR values above are adapter choices.
+sources:
+  torchvision_faster_rcnn_source: https://raw.githubusercontent.com/pytorch/vision/main/torchvision/models/detection/faster_rcnn.py
+  torchvision_faster_rcnn_docs: https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_resnet50_fpn.html
+  timm_swin_docs: https://huggingface.co/docs/timm/models/swin-transformer
+  swin_paper: https://arxiv.org/abs/2103.14030
+  faster_rcnn_paper: https://arxiv.org/abs/1506.01497

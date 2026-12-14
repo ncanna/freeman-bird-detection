@@ -1,0 +1,102 @@
+adapter: rtdetr
+adapter_file: hlwdetector/adapters/rtdetr_adapter.py
+framework: ultralytics (RT-DETR)
+retrieved: '2026-11-14'
+notes: Adapter passes every key in config.hyperparameters straight to Ultralytics model.train(); anything
+  unset falls back to the Ultralytics defaults listed here.
+adapter_level_defaults:
+  epochs: null
+  imgsz: null
+  batch: null
+  device: null
+  note: Adapter reads these with hp.get() and no fallback, passing None to Ultralytics when absent (so
+    Ultralytics defaults apply, or may error for None). Other keys pass through as extra kwargs.
+defaults:
+  train:
+    epochs: 100
+    time: null
+    patience: 100
+    batch: 16
+    imgsz: 640
+    save: true
+    save_period: -1
+    cache: false
+    device: null
+    workers: 8
+    exist_ok: false
+    pretrained: true
+    optimizer: auto
+    seed: 0
+    deterministic: true  # Docs recommend deterministic=False on CUDA with PyTorch>=2.0 (deformable attention grid_sample has no deterministic backward).
+    single_cls: false
+    rect: false
+    cos_lr: false
+    close_mosaic: 10
+    amp: true
+    fraction: 1.0
+    freeze: null
+    multi_scale: 0.0
+    compile: false
+    val: true
+    plots: true
+  optimization:
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    warmup_epochs: 3.0
+    warmup_momentum: 0.8
+    warmup_bias_lr: 0.1
+    nbs: 64
+  loss_gains:
+    box: 7.5
+    cls: 0.5
+    dfl: 1.5
+  augmentation:
+    hsv_h: 0.015
+    hsv_s: 0.7
+    hsv_v: 0.4
+    degrees: 0.0
+    translate: 0.1
+    scale: 0.5
+    shear: 0.0
+    perspective: 0.0
+    flipud: 0.0
+    fliplr: 0.5
+    bgr: 0.0
+    mosaic: 1.0
+    mixup: 0.0
+    cutmix: 0.0
+    copy_paste: 0.0
+    copy_paste_mode: flip
+    auto_augment: randaugment
+    erasing: 0.4
+  val_predict:
+    split: val
+    conf: null
+    iou: 0.7  # Sets the Intersection Over Union threshold for Non-Maximum Suppression. Controls duplicate detection elimination.
+    max_det: 300
+    nms: null
+    augment: false
+    agnostic_nms: false
+  optimizer_auto:
+    optimizer=auto_rule: 'When optimizer=''auto'', lr0/momentum are ignored: MuSGD (lr=0.01, momentum=0.9)
+      if total iterations > 10000, else AdamW with lr=round(0.002*5/(4+nc),6) (0.002 for nc=1), momentum=0.9;
+      warmup_bias_lr forced to 0.0. iterations=ceil(len(train)/max(batch,nbs))*epochs.'
+model_variants:
+  rtdetr-l.pt:
+    coco_ap: 53.0
+    fps_T4: 114
+  rtdetr-x.pt:
+    coco_ap: 54.8
+    fps_T4: 74
+  architecture_only_no_pretrained_weights:
+  - rtdetr-resnet50.yaml
+  - rtdetr-resnet101.yaml
+  pretrained_num_queries: 300
+sources:
+  ultralytics_default_cfg: https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/cfg/default.yaml
+  ultralytics_config_docs: https://docs.ultralytics.com/usage/cfg/
+  ultralytics_trainer_build_optimizer: https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/engine/trainer.py
+  rtdetr_docs: https://docs.ultralytics.com/models/rtdetr/
+  rtdetr_paper: https://arxiv.org/abs/2304.08069

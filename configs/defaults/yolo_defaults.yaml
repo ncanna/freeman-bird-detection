@@ -1,0 +1,108 @@
+adapter: yolo
+adapter_file: hlwdetector/adapters/yolo_adapter.py
+framework: ultralytics (YOLO11 / YOLO26)
+retrieved: '2026-11-14'
+notes: Adapter passes every key in config.hyperparameters straight to Ultralytics model.train(); anything
+  unset falls back to the Ultralytics defaults listed here. Ultralytics uses same default hyperparameters for
+  YOLO and RT-DETR
+adapter_level_defaults:
+  hyperparameters_passthrough: true
+  note: No defaults of its own; epochs/imgsz/batch/device etc. come from the YAML or Ultralytics defaults.
+defaults:
+  train:
+    epochs: 100
+    time: null
+    patience: 100  # Tune - maybe. Number of epochs to wait without improvement in validation metrics before early stopping the training.
+    batch: 16  # Tune
+    imgsz: 640
+    save: true
+    save_period: -1  # Frequency of saving model checkpoints, specified in epochs. A value of -1 disables this feature.
+    cache: false
+    device: null  # Set to 0 for single GPU
+    workers: 8
+    exist_ok: false
+    pretrained: true
+    optimizer: auto  # Tune. When optimizer=auto is used, Ultralytics automatically selects MuSGD for longer training runs (typically when iterations > 10000. For shorter runs, the trainer falls back to AdamW.
+    seed: 0
+    deterministic: true  # Forces deterministic algorithm use, ensuring reproducibility but may affect performance and speed due to the restriction on non-deterministic algorithms.
+    single_cls: false
+    rect: false  # Minimum padding strategy. The standard YOLO trainer uses rect=True for detect, segment, pose and OBB validation, regardless of this setting.
+    cos_lr: false  # Tune - maybe
+    close_mosaic: 10  # Disables mosaic data augmentation in the last N epochs to stabilize training before completion. Setting to 0 disables this feature.
+    amp: true  # Sets training precision: True or "fp16" uses FP16.
+    fraction: 1.0
+    freeze: null  # Freezes the first N layers of the model, or specific layers by index or module name (23.cv2, without the leading model.), reducing the number of trainable parameters. Useful for fine-tuning
+    multi_scale: 0.0
+    compile: false  # torch.compile makes PyTorch code run faster by JIT-compiling PyTorch code into optimized kernels.
+    val: true
+    plots: true
+  optimization:
+    lr0: 0.01  # Tune
+    lrf: 0.01  # Tune
+    momentum: 0.937  # Tune?
+    weight_decay: 0.0005  # L2 regularization
+    warmup_epochs: 3.0  # Tune?
+    warmup_momentum: 0.8  # Tune?
+    warmup_bias_lr: 0.1  # Tune?
+    nbs: 64  # Nominal batch size. Gradients accumulate Nominal batch size. Gradients accumulate over round(nbs / batch) batches per optimizer step round(nbs / batch) batches per optimizer step
+  loss_gains:
+    box: 7.5  # Tune? Weight of the box loss component in the loss function, influencing how much emphasis is placed on accurately predicting bounding box coordinates.
+    cls: 0.5  # Tune? Weight of the classification loss in the total loss function, affecting the importance of correct class prediction relative to other components.
+    dfl: 1.5  # Tune? Weight of the box-distance regression term: distribution focal loss (DFL) when the detection head uses reg_max > 1, an L1 loss on normalized box distances on DFL-free YOLO26 (reg_max: 1).
+  augmentation:
+    hsv_h: 0.015  # Adjusts the hue of the image by a fraction of the color wheel, introducing color variability.
+    hsv_s: 0.7  # Alters the saturation of the image by a fraction, affecting the intensity of colors.
+    hsv_v: 0.4  # Modifies the value (brightness) of the image by a fraction, helping the model to perform well under various lighting conditions.
+    degrees: 0.0  # Rotates the image randomly within the specified degree range.
+    translate: 0.1  # Translates the image horizontally and vertically by a fraction of the image size, aiding in learning to detect partially visible objects.
+    scale: 0.5  # Scales the image by a gain factor, simulating objects at different distances from the camera.
+    shear: 0.0  # Shears the image by a specified degree, mimicking the effect of objects being viewed from different angles.
+    perspective: 0.0  # Applies a random perspective transformation to the image, enhancing the model's ability to understand objects in 3D space.
+    flipud: 0.0  # Flips the image upside down with the specified probability.
+    fliplr: 0.5  # Flips the image left to right with the specified probability.
+    bgr: 0.0  # Flips the image channels from RGB to BGR with the specified probability, useful for increasing robustness to incorrect channel ordering.
+    mosaic: 1.0  # Combines four training images into one, simulating different scene compositions and object interactions. Effective for complex scene understanding.
+    mixup: 0.0  # Blends two images and their labels, creating a composite image.
+    cutmix: 0.0  # Combines portions of two images, creating a partial blend while maintaining distinct regions. Enhances model robustness by creating occlusion scenarios.
+    copy_paste: 0.0  # N/A
+    copy_paste_mode: flip  # N/A
+    auto_augment: randaugment
+    erasing: 0.4  # N/A
+  val_predict:
+    split: val
+    conf: null
+    iou: 0.7  # Sets the Intersection Over Union threshold for Non-Maximum Suppression. Controls duplicate detection elimination.
+    max_det: 300
+    nms: null
+    augment: false
+    agnostic_nms: false
+  optimizer_auto:
+    optimizer=auto_rule: 'When optimizer=''auto'', lr0/momentum are ignored: MuSGD (lr=0.01, momentum=0.9)
+      if total iterations > 10000, else AdamW with lr=round(0.002*5/(4+nc),6) (0.002 for nc=1), momentum=0.9;
+      warmup_bias_lr forced to 0.0. iterations=ceil(len(train)/max(batch,nbs))*epochs.'
+model_variants:
+  yolo26:
+    scales:
+      n:
+        coco_map50_95: 40.9
+        params_M: 2.4
+      s:
+        coco_map50_95: 48.6
+        params_M: 9.5
+      m:
+        coco_map50_95: 53.1
+        params_M: 20.4
+      l:
+        coco_map50_95: 55.0
+        params_M: 24.8
+      x:
+        coco_map50_95: 57.5
+        params_M: 55.7
+    notes: 'End-to-end NMS-free head, DFL removed, MuSGD optimizer in the official training recipe, Progressive
+      Loss and STAL. Note default.yaml still lists dfl: 1.5.'
+sources:
+  ultralytics_default_cfg: https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/cfg/default.yaml
+  ultralytics_config_docs: https://docs.ultralytics.com/usage/cfg/
+  ultralytics_trainer_build_optimizer: https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/engine/trainer.py
+  yolo26_docs: https://docs.ultralytics.com/models/yolo26/
+  yolo11_docs: https://docs.ultralytics.com/models/yolo11/

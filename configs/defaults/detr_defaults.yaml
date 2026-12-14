@@ -1,0 +1,111 @@
+adapter: detr
+adapter_file: hlwdetector/adapters/detr_adapter.py
+framework: HuggingFace Transformers (DETR family)
+retrieved: '2026-11-14'
+notes: adapter_defaults are hp.get() fallbacks in detr_adapter.py; the lr/lr_backbone/weight_decay/clip_max_norm/lr_drop
+  values mirror the original facebookresearch/detr recipe except where noted in deviations. model_config_defaults
+  are HF config defaults for the architecture, but when loading a pretrained checkpoint the checkpoint's
+  own config.json overrides them.
+adapter_defaults:
+  epochs: 50
+  batch: 4
+  lr: 0.0001
+  lr_backbone: 1.0e-05
+  weight_decay: 0.0001
+  lr_step_size: 40
+  lr_gamma: 0.1
+  clip_max_norm: 0.1
+  num_workers: 4
+  imgsz: 640
+  max_size: round(imgsz*16/9)=1138
+  score_threshold: 0.5
+  eval_score_threshold: 0.001
+  device: auto
+  optimizer: 'AdamW (two param groups: backbone at lr_backbone)'
+  lr_scheduler: StepLR
+original_detr_recipe_defaults:
+  lr: 0.0001
+  lr_backbone: 1.0e-05
+  batch_size: 2
+  weight_decay: 0.0001
+  epochs: 300
+  lr_drop: 200
+  clip_max_norm: 0.1
+  backbone: resnet50
+  position_embedding: sine
+  enc_layers: 6
+  dec_layers: 6
+  dim_feedforward: 2048
+  hidden_dim: 256
+  dropout: 0.1
+  nheads: 8
+  num_queries: 100
+  aux_loss: true
+  set_cost_class: 1
+  set_cost_bbox: 5
+  set_cost_giou: 2
+  bbox_loss_coef: 5
+  giou_loss_coef: 2
+  eos_coef: 0.1
+  seed: 42
+  num_workers: 2
+deviations_adapter_vs_original:
+  epochs: 50 vs 300
+  batch: 4 vs 2
+  lr_step_size: 40 vs lr_drop 200
+  num_workers: 4 vs 2
+model_config_defaults:
+  facebook/detr-resnet-50 (DetrConfig):
+    num_queries: 100
+    d_model: 256
+    encoder_layers: 6
+    decoder_layers: 6
+    encoder_attention_heads: 8
+    decoder_attention_heads: 8
+    encoder_ffn_dim: 2048
+    decoder_ffn_dim: 2048
+    activation_function: relu
+    dropout: 0.1
+    attention_dropout: 0.0
+    activation_dropout: 0.0
+    position_embedding_type: sine
+    dilation: false
+    auxiliary_loss: false
+    class_cost: 1
+    bbox_cost: 5
+    giou_cost: 2
+    bbox_loss_coefficient: 5
+    giou_loss_coefficient: 2
+    eos_coefficient: 0.1
+    init_std: 0.02
+    init_xavier_std: 1.0
+  SenseTime/deformable-detr (DeformableDetrConfig):
+    num_queries: 300
+    d_model: 256
+    encoder_layers: 6
+    decoder_layers: 6
+    encoder_attention_heads: 8
+    decoder_attention_heads: 8
+    encoder_ffn_dim: 1024
+    decoder_ffn_dim: 1024
+    dropout: 0.1
+    attention_dropout: 0.0
+    activation_dropout: 0.0
+    num_feature_levels: 4
+    encoder_n_points: 4
+    decoder_n_points: 4
+    two_stage: false
+    with_box_refine: false
+    auxiliary_loss: false
+    class_cost: 1
+    bbox_cost: 5
+    giou_cost: 2
+    bbox_loss_coefficient: 5
+    giou_loss_coefficient: 2
+    focal_alpha: 0.25
+sources:
+  hf_detr_docs: https://huggingface.co/docs/transformers/model_doc/detr
+  hf_deformable_detr_docs: https://huggingface.co/docs/transformers/main/en/model_doc/deformable_detr
+  original_detr_main_py: https://raw.githubusercontent.com/facebookresearch/detr/main/main.py
+  detr_paper: https://arxiv.org/abs/2005.12872
+  deformable_detr_paper: https://arxiv.org/abs/2010.04159
